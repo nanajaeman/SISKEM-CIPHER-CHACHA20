@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ChaCha20 — Stream Cipher Tool</title>
+
+  <!-- Stylesheet eksternal -->
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<div class="wrapper">
+
+  <!-- ===== HEADER ===== -->
+  <header>
+    <div class="header-badge">Stream Cipher · Kriptografi Modern</div>
+    <h1>ChaCha20 Cipher Tool</h1>
+    <p>Enkripsi &amp; dekripsi pesan teks secara <strong>real-time</strong> menggunakan
+       algoritma <strong>ChaCha20</strong> — implementasi murni Vanilla JavaScript,
+       berjalan sepenuhnya di sisi klien.</p>
+    <div class="info-strip">
+      <span class="info-chip">Key: 256-bit (SHA-256)</span>
+      <span class="info-chip">Nonce: 96-bit</span>
+      <span class="info-chip">Rounds: 20</span>
+      <span class="info-chip">Output: Base64</span>
+      <span class="info-chip">Client-Side Only</span>
+    </div>
+  </header>
+
+  <!-- ===== MAIN CARD ===== -->
+  <div class="card">
+
+    <!-- Tab Bar -->
+    <div class="tab-bar" role="tablist">
+      <button class="tab-btn active" data-tab="encrypt" role="tab" aria-selected="true" onclick="switchTab('encrypt')">
+        <span class="tab-dot" style="background:var(--accent-green)"></span>
+        🔒 Enkripsi
+      </button>
+      <button class="tab-btn" data-tab="decrypt" role="tab" aria-selected="false" onclick="switchTab('decrypt')">
+        <span class="tab-dot" style="background:var(--accent-orange)"></span>
+        🔓 Dekripsi
+      </button>
+    </div>
+
+    <!-- ===== ENKRIPSI PANEL ===== -->
+    <div class="tab-panel active" id="panel-encrypt" role="tabpanel">
+
+      <!-- Plaintext Input -->
+      <div class="form-group">
+        <label class="form-label">
+          Plaintext — Pesan Teks Biasa
+          <span class="label-tag">INPUT</span>
+        </label>
+        <textarea id="enc-plaintext" placeholder="Ketikkan pesan rahasia yang ingin dienkripsi..."></textarea>
+      </div>
+
+      <!-- Secret Key -->
+      <div class="form-group">
+        <label class="form-label">
+          Secret Key — Kunci Rahasia
+          <span class="label-tag">SHA-256 → 256-bit</span>
+        </label>
+        <input type="text" id="enc-key" placeholder="Masukkan kunci rahasia (teks bebas, akan di-hash SHA-256 otomatis)..." />
+      </div>
+
+      <!-- Nonce -->
+      <div class="form-group">
+        <label class="form-label">
+          Nonce — Nilai Unik Sekali Pakai
+          <span class="label-tag">96-bit</span>
+        </label>
+        <div class="input-row">
+          <input type="text" id="enc-nonce" placeholder="Masukkan nonce (hex 24 karakter) atau klik Generate..." />
+          <button class="btn btn-generate" onclick="generateNonce('enc-nonce')" title="Buat nonce acak 96-bit">
+            ⟳ Generate Acak
+          </button>
+        </div>
+      </div>
+
+      <!-- Action -->
+      <div class="action-row">
+        <button class="btn btn-encrypt btn-main" onclick="doEncrypt()">
+          🔒 Proses Enkripsi
+        </button>
+      </div>
+
+      <!-- Output -->
+      <div class="section-divider">
+        <div class="divider-line"></div>
+        <span>Hasil Enkripsi</span>
+        <div class="divider-line"></div>
+      </div>
+
+      <div class="output-section">
+        <div class="output-header">
+          <span class="output-title" id="enc-output-status">Menunggu input...</span>
+        </div>
+        <textarea id="enc-output" readonly placeholder="Ciphertext (Base64) akan muncul di sini setelah enkripsi..."></textarea>
+        <div class="output-footer">
+          <span class="char-count" id="enc-char-count">0 karakter</span>
+          <button class="btn btn-copy" onclick="copyResult('enc-output', this)">📋 Salin Hasil</button>
+        </div>
+      </div>
+
+    </div><!-- /panel-encrypt -->
+
+    <!-- ===== DEKRIPSI PANEL ===== -->
+    <div class="tab-panel" id="panel-decrypt" role="tabpanel">
+
+      <!-- Ciphertext Input -->
+      <div class="form-group">
+        <label class="form-label">
+          Ciphertext — Pesan Terenkripsi
+          <span class="label-tag">BASE64 INPUT</span>
+        </label>
+        <textarea id="dec-ciphertext" placeholder="Tempelkan ciphertext (Base64) yang ingin didekripsi..."></textarea>
+      </div>
+
+      <!-- Secret Key -->
+      <div class="form-group">
+        <label class="form-label">
+          Secret Key — Kunci Rahasia
+          <span class="label-tag">SHA-256 → 256-bit</span>
+        </label>
+        <input type="text" id="dec-key" placeholder="Masukkan kunci rahasia yang sama saat enkripsi..." />
+      </div>
+
+      <!-- Nonce -->
+      <div class="form-group">
+        <label class="form-label">
+          Nonce — Nilai Nonce yang Sama
+          <span class="label-tag">96-bit</span>
+        </label>
+        <div class="input-row">
+          <input type="text" id="dec-nonce" placeholder="Masukkan nonce yang sama persis saat enkripsi (hex 24 karakter)..." />
+          <button class="btn btn-generate" onclick="generateNonce('dec-nonce')" title="Buat nonce acak baru">
+            ⟳ Generate Acak
+          </button>
+        </div>
+      </div>
+
+      <!-- Action -->
+      <div class="action-row">
+        <button class="btn btn-decrypt btn-main" onclick="doDecrypt()">
+          🔓 Proses Dekripsi
+        </button>
+      </div>
+
+      <!-- Output -->
+      <div class="section-divider">
+        <div class="divider-line"></div>
+        <span>Hasil Dekripsi</span>
+        <div class="divider-line"></div>
+      </div>
+
+      <div class="output-section">
+        <div class="output-header">
+          <span class="output-title" id="dec-output-status">Menunggu input...</span>
+        </div>
+        <textarea id="dec-output" readonly placeholder="Plaintext asli akan muncul di sini setelah dekripsi berhasil..."></textarea>
+        <div class="output-footer">
+          <span class="char-count" id="dec-char-count">0 karakter</span>
+          <button class="btn btn-copy" onclick="copyResult('dec-output', this)">📋 Salin Hasil</button>
+        </div>
+      </div>
+
+    </div><!-- /panel-decrypt -->
+
+  </div><!-- /card -->
+
+  <!-- ===== ALGORITHM INFO (Collapsible) ===== -->
+  <div class="algo-info" id="algo-info">
+    <div class="algo-info-header" onclick="toggleAlgoInfo()">
+      <h3>📐 Spesifikasi Algoritma ChaCha20</h3>
+      <span class="algo-toggle">▼</span>
+    </div>
+    <div class="algo-body">
+      <div class="algo-card">
+        <h4>State Matrix (4×4)</h4>
+        <p>16 word 32-bit: <code>4 konstanta</code> + <code>8 word kunci</code> + <code>1 counter</code> + <code>3 word nonce</code>. Total = 512 bit.</p>
+      </div>
+      <div class="algo-card">
+        <h4>Konstanta "Magic"</h4>
+        <p>4 word tetap: <code>0x61707865</code> <code>0x3320646e</code> <code>0x79622d32</code> <code>0x6b206574</code> ("expand 32-byte k")</p>
+      </div>
+      <div class="algo-card">
+        <h4>Quarter Round (QR)</h4>
+        <p>Operasi: <code>a += b</code>, <code>d ^= a</code>, rotasi kiri. Diulang dengan shift 16, 12, 8, 7 bit. Inti difusi non-linear ChaCha20.</p>
+      </div>
+      <div class="algo-card">
+        <h4>20 Rounds (10 × 2)</h4>
+        <p>10 column round + 10 diagonal round. Setiap round = 4 operasi QR. Total = 80 QR per blok keystream 64 byte.</p>
+      </div>
+      <div class="algo-card">
+        <h4>Key Derivasi SHA-256</h4>
+        <p>Input teks pengguna di-hash dengan <code>SubtleCrypto SHA-256</code> (Web Crypto API) menghasilkan key 256-bit yang sesuai standar RFC 8439.</p>
+      </div>
+      <div class="algo-card">
+        <h4>Output Encoding</h4>
+        <p>Ciphertext dienkode ke <code>Base64</code> agar aman ditampilkan dan disalin. Dekripsi melalui proses invers Base64 → bytes → XOR.</p>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /wrapper -->
+
+<!-- Toast Notification -->
+<div id="toast"></div>
+
+<!-- Script eksternal — dimuat di akhir body agar DOM sudah siap -->
+<script src="chacha20.js"></script>
+
+</body>
+</html>
